@@ -204,7 +204,6 @@ details[open] summary{margin-bottom:12px}
 footer{border-top:1px solid var(--line);padding:26px 0 48px;font-family:var(--fs-prose);font-size:14.5px;color:var(--ink-soft)}
 footer .wrap{max-width:70ch}
 
-.saved{font-size:13px;color:var(--ok);min-height:18px;display:block;margin-top:8px}
 
 /* ---------- impresión: solo la pegatina ---------- */
 @media print{
@@ -380,13 +379,13 @@ footer .wrap{max-width:70ch}
       <details>
         <summary>Composición de los productos (edítala si cambia la fórmula)</summary>
         <div class="row">
-          <div class="field"><label for="rawNa">RAW · sodio por scoop (mg)</label><input type="number" id="rawNa" value="300" step="10"></div>
-          <div class="field"><label for="rawK">RAW · potasio (mg)</label><input type="number" id="rawK" value="150" step="10"></div>
-          <div class="field"><label for="rawMg">RAW · magnesio (mg)</label><input type="number" id="rawMg" value="36" step="5"></div>
+          <div class="field"><label for="rawNa">RAW · sodio por porción de 3 g (mg)</label><input type="number" id="rawNa" value="300" step="10"></div>
+          <div class="field"><label for="rawK">RAW · potasio por porción (mg)</label><input type="number" id="rawK" value="150" step="10"></div>
+          <div class="field"><label for="rawMg">RAW · magnesio por porción (mg)</label><input type="number" id="rawMg" value="36" step="5"></div>
         </div>
         <div class="row">
-          <div class="field"><label for="cpCho">C-PRIX · carbohidrato por scoop (g)</label><input type="number" id="cpCho" value="25" step="1"></div>
-          <div class="field"><label for="cpNa">C-PRIX · sodio por scoop (mg)</label><input type="number" id="cpNa" value="200" step="10"></div>
+          <div class="field"><label for="cpCho">C-PRIX · carbohidrato por scoop de 26 g (g)</label><input type="number" id="cpCho" value="25" step="1"></div>
+          <div class="field"><label for="cpNa">C-PRIX · sodio por scoop de 26 g (mg)</label><input type="number" id="cpNa" value="200" step="10"></div>
         </div>
         <p class="hint">Todo el plan se recalcula con estos valores, así que la web no hay que reescribirla cuando cambie la etiqueta.</p>
       </details>
@@ -410,7 +409,6 @@ footer .wrap{max-width:70ch}
       <div class="segs" id="segs"></div>
       <div class="bar no-print">
         <button class="btn btn-main" id="printBtn" type="button">Imprimir la pegatina</button>
-        <button class="btn btn-ghost" id="saveBtn" type="button">Guardar mi perfil</button>
       </div>
     </section>
 
@@ -447,7 +445,6 @@ footer .wrap{max-width:70ch}
           <tbody></tbody>
         </table>
       </div>
-      <span class="saved" id="savedMsg"></span>
     </section>
 
     <section class="panel">
@@ -559,8 +556,8 @@ footer .wrap{max-width:70ch}
 
     var h = P.run ? (dist*pace/3600) : (parseFloat($("horas").value)||1);
 
-    var rawNa=+$("rawNa").value||500, rawK=+$("rawK").value||150, rawMg=+$("rawMg").value||60;
-    var cpCho=+$("cpCho").value||30,  cpNa=+$("cpNa").value||180;
+    var rawNa=+$("rawNa").value||300, rawK=+$("rawK").value||150, rawMg=+$("rawMg").value||36;
+    var cpCho=+$("cpCho").value||25,  cpNa=+$("cpNa").value||200;
 
     var hf = heatFactor(temp)*hum;
     var wf = Math.pow(kg/70, .65);
@@ -849,48 +846,8 @@ footer .wrap{max-width:70ch}
     render();
   });
 
-  /* ---------- perfil guardado ---------- */
-  var FIELDS = ["peso","sudorMedido","temp","hum","horas","inten","dist","ritmo","rawNa","rawK","rawMg","cpCho","cpNa"];
-  $("saveBtn").addEventListener("click", function(){
-    try{
-      var o = {
-        sal:state.sal, gut:state.gut, bottles:state.bottles, bottlePreset:state.bottlePreset,
-        preset:state.preset, ayunas:$("ayunas").checked
-      };
-      FIELDS.forEach(function(f){o[f]=$(f).value;});
-      localStorage.setItem("kinetix-perfil", JSON.stringify(o));
-      $("savedMsg").textContent = "Perfil guardado en este navegador.";
-    }catch(err){
-      $("savedMsg").textContent = "Este navegador no permite guardar. Apunta tus datos o imprime el plan.";
-    }
-  });
-
-  function loadProfile(){
-    try{
-      var raw = localStorage.getItem("kinetix-perfil");
-      if(!raw) return;
-      var o = JSON.parse(raw);
-      FIELDS.forEach(function(f){ if(o[f]!==undefined && o[f]!=="") $(f).value=o[f]; });
-      if(o.ayunas!==undefined) $("ayunas").checked = !!o.ayunas;
-      if(o.sal){ state.sal=o.sal; markGroup("salChips", o.sal); }
-      if(o.gut){ state.gut=+o.gut; markGroup("gutChips", String(o.gut)); }
-      if(o.preset && PRESETS[o.preset]){ state.preset=o.preset; markGroup("presetChips", o.preset); }
-      if(o.bottles && o.bottles.length){
-        state.bottles = o.bottles;
-        state.bottlePreset = o.bottlePreset || "custom";
-        if(state.bottlePreset === "custom"){
-          markGroup("bottleChips", "custom");
-          $("customBottles").hidden = false;
-          renderCustomBottles();
-        }else{
-          markGroup("bottleChips", state.bottlePreset);
-        }
-      }
-    }catch(err){ /* sin perfil guardado, se arranca con los valores por defecto */ }
-  }
-  function markGroup(id, v){
-    [].forEach.call($(id).children, function(c){c.setAttribute("aria-pressed", c.dataset.v===v);});
-  }
+  /* Antes había un botón para guardar el perfil; se borra lo que haya quedado guardado. */
+  try{ localStorage.removeItem("kinetix-perfil"); }catch(err){}
 
   /* ---------- varios ---------- */
   $("printBtn").addEventListener("click", function(){ window.print(); });
@@ -909,7 +866,6 @@ footer .wrap{max-width:70ch}
   buildChips();
   bindChipGroup("salChips","sal",false);
   bindChipGroup("gutChips","gut",true);
-  loadProfile();
   render();
 })();
 </script>
